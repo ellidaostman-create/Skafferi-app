@@ -1,37 +1,83 @@
 import { useState, useEffect } from "react";
 import * as XLSX from "xlsx";
+import { supabase } from "./supabase.js";
+
+async function loggaIn(
+  email,
+  password
+) {
+  
+  const { error } =
+  
+    await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+  if (error) {
+    alert(error.message);
+    return null;
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  return user;
+}
+async function skapaKonto(
+  email,
+  password
+) {
+  const { error } =
+    await supabase.auth.signUp({
+      email,
+      password,
+    });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert(
+    "Kontot skapades. Kontrollera din e-post om bekräftelse krävs."
+  );
+}
+const {
+  data: { user },
+} = await supabase.auth.getUser();
 
 function App() {
   const [search, setSearch] = useState("");
   const [nyProdukt, setNyProdukt] = useState("");
   const [nyPlats, setNyPlats] = useState(
     "Höger skåp - Hylla 1"
+    
   );
   const [nyKategori, setNyKategori] =
   useState("");
-const kategorier = [
-  "Såser",
-  "Soppor",
-  "Grönsakskonserv",
-  "Kryddor",
-  "Fruktkonserv",
-  "Dipp",
-  "Pasta",
-  "Nudlar",
-  "Korner",
-  "Nötter& Frön",
-  "Buljong",
-  "Baktillbehör",
-  "Olja",
-  "Vinäger",
-  "Honung",
-  "Fisk",
-  "Marinad",
-  "Chokladpulver",
-  "Ströbröd",
-  "Sylt & Marmelad",
-  "Övrigt",
-];
+const [kategorier, setKategorier] =
+  useState([]);
+  const [nyKategoriNamn,
+  setNyKategoriNamn] =
+  useState("");
+  const [
+  nyUnderkategoriNamn,
+  setNyUnderkategoriNamn,
+] = useState("");
+const [userId, setUserId] =
+  useState(null);
+const [email, setEmail] =
+  useState("");
+
+const [password, setPassword] =
+  useState("");
+
+const [inloggad,
+  setInloggad] =
+  useState(false);
+
 const regler = [
   {
     sökord: "tomat",
@@ -57,67 +103,11 @@ const regler = [
     underkategori: "Spaghetti",
   },
 ];
-const underkategorier = {
-  Grönsakskonserv: [
-    "Tomat",
-    "Oliver",
-    "Övrigt",
-  ],
+const [
+  underkategorier,
+  setUnderkategorier,
+] = useState([]);
 
-  Såser: [
-    "Pasta / Pizza",
-  ],
-
-  Baktillbehör: [
-    "Mjöl",
-    "Sirap",
-    "Socker",
-    "Jäsmedel",
-    "Färdigmix",
-    "Dekoration",
-    "Vanilj",
-    "Konservering",
-    "Övrigt",
-  ],
-
-  Kryddor: [
-    "Salt",
-  ],
-
-  Fruktkonserv: [],
-
-  Pasta: [],
-
-  Nudlar: [],
-
-  Dipp: [],
-
-  Korner: [],
-
-  "Nötter & Frön": [],
-
-  Buljong: [],
-
-  Olja: [],
-
-  Vinäger: [],
-
-  Honung: [],
-
-  Fisk: [],
-
-  Marinad: [],
-
-  Chokladpulver: [],
-
-  Ströbröd: [],
-
-  Soppor: [],
-
-  "Sylt & Marmelad": [],
-
-  Övrigt: [],
-};
 const [nyUnderkategori,
   setNyUnderkategori] =
   useState("");
@@ -128,54 +118,171 @@ const [nyttDatum, setNyttDatum] =
   const [redigerarIndex,
   setRedigerarIndex] =
   useState(null);
-const [produkter, setProdukter] = useState(() => {
-  const sparat =
-    localStorage.getItem("skafferi");
+const [produkter, setProdukter] =
+  useState([]);
 
-  if (sparat) {
-    return JSON.parse(sparat);
+  
+
+async function testSupabase() {
+  const { data, error } =
+    await supabase
+      .from("produkter")
+      .select("*");
+
+  console.log(data);
+
+  if (error) {
+    console.error(error);
+  }
+}
+async function hämtaProdukter() {
+  
+  const {
+  data: { user },
+} = await supabase.auth.getUser();
+
+const { data, error } =
+  await supabase
+    .from("produkter")
+    .select("*")
+    .eq("user_id", user.id);
+
+
+  if (error) {
+    console.error(error);
+    return;
   }
 
-  return [
-    {
-      namn: "Krossade Tomater Heinz",
-      plats: "Höger skåp - Hylla 1",
-      status: "grön",
-      datum: "2027-10-01",
-    },
-    {
-      namn: "Hackade Tomater",
-      plats: "Höger skåp - Hylla 1",
-      status: "gul",
-      datum: "",
-    },
-    {
-      namn: "Oliver",
-      plats: "Vänster skåp - Hylla 2",
-      status: "grön",
-      datum: "",
-    },
-    {
-      namn: "Pasta Penne",
-      plats: "Nedre skåp - Hylla 1",
-      status: "röd",
-      datum: "",
-    },
-  ];
-});
-useEffect(() => {
-  localStorage.setItem(
-    "skafferi",
-    JSON.stringify(produkter)
-  );
-}, [produkter]);
+  setProdukter(data || []);
+}
+// useEffect(() => {
+//   localStorage.setItem(
+//     "skafferi",
+//     JSON.stringify(produkter)
+//   );
+// }, [produkter]);
 
- function taBortProdukt(id) {
-  setProdukter(
-    produkter.filter(
-      (produkt) =>
-        produkt.id !== id
+ async function taBortProdukt(id) {
+  const { error } =
+    await supabase
+      .from("produkter")
+      .delete()
+      .eq("id", id);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await hämtaProdukter();
+}
+async function hämtaKategorier() {
+  const {
+  data: { user },
+} = await supabase.auth.getUser();
+
+const { data, error } =
+  await supabase
+    .from("kategorier")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("namn");
+
+  if (error) {
+    alert(
+      "Fel: " +
+      error.message
+    );
+    return;
+  }
+
+  setKategorier(
+    data.map(
+      (kategori) =>
+        kategori.namn
     )
+  );
+}
+async function skapaKategori() {
+  if (!nyKategoriNamn.trim())
+    return;
+
+  const { error } =
+    await supabase
+      .from("kategorier")
+      .insert([
+        {
+          user_id: user.id,
+          namn:
+            nyKategoriNamn,
+        },
+      ]);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await hämtaKategorier();
+
+  setNyKategoriNamn("");
+}
+async function skapaUnderkategori() {
+  if (!nyKategori) {
+    alert(
+      "Välj kategori först"
+    );
+    return;
+  }
+
+  if (
+    !nyUnderkategoriNamn.trim()
+  ) {
+    return;
+  }
+
+  const { error } =
+    await supabase
+      .from("underkategorier")
+      .insert([
+        {
+          user_id: user.id,
+          kategori:
+            nyKategori,
+          namn:
+            nyUnderkategoriNamn,
+        },
+      ]);
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await hämtaUnderkategorier();
+
+  setNyUnderkategoriNamn(
+    ""
+  );
+}
+async function hämtaUnderkategorier() {
+  const {
+  data: { user },
+} = await supabase.auth.getUser();
+
+const { data, error } =
+  await supabase
+    .from("underkategorier")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("namn");
+  if (error) {
+    console.error(error);
+    return;
+  }
+console.log(data);
+  setUnderkategorier(
+    data || []
   );
 }
 function hämtaFärg(datum) {
@@ -208,9 +315,7 @@ function föreslåKategori(namn) {
   if (!träff) return;
 
   setNyKategori(träff.kategori);
-  setNyUnderkategori(
-    träff.underkategori
-  );
+  
 }
 function importeraExcel(event) {
   const fil = event.target.files[0];
@@ -219,7 +324,7 @@ function importeraExcel(event) {
 
   const reader = new FileReader();
 
-  reader.onload = (e) => {
+ reader.onload = async (e) => {
     const data = new Uint8Array(
       e.target.result
     );
@@ -240,7 +345,6 @@ function importeraExcel(event) {
 
     const importeradeProdukter =
   json.map((rad) => ({
-    id: Date.now() + Math.random(),
 
     namn: rad["Vara"] || "",
 
@@ -273,32 +377,53 @@ function importeraExcel(event) {
 setProdukter(
   importeradeProdukter
 );
+
+const { error } = await supabase
+  .from("produkter")
+  .insert(importeradeProdukter);
+
+if (error) {
+  alert(
+    "Supabase-fel: " +
+      error.message
+  );
+} else {
+  alert(
+    "Produkter sparade i Supabase!"
+  );
+}
+
 setExcelData(json);
   };
 
   reader.readAsArrayBuffer(fil);
 }
-  function läggTillProdukt() {
+  async function läggTillProdukt() {
     if (!nyProdukt.trim()) return;
 if (redigerarIndex !== null) {
-  const nyaProdukter =
-    produkter.map((produkt) =>
-      produkt.id ===
-      redigerarIndex
-        ? {
-            ...produkt,
-            namn: nyProdukt,
-            kategori:
-              nyKategori,
-            underkategori:
-              nyUnderkategori,
-            plats: nyPlats,
-            datum: nyttDatum,
-          }
-        : produkt
-    );
+  const { error } =
+    await supabase
+      .from("produkter")
+      .update({
+        namn: nyProdukt,
+        kategori:
+          nyKategori,
+        underkategori:
+          nyUnderkategori,
+        plats: nyPlats,
+        datum: nyttDatum,
+      })
+      .eq(
+        "id",
+        redigerarIndex
+      );
 
-  setProdukter(nyaProdukter);
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  await hämtaProdukter();
 
   setRedigerarIndex(null);
   setNyProdukt("");
@@ -311,18 +436,28 @@ if (redigerarIndex !== null) {
 
   return;
 }
-    setProdukter([
-      ...produkter,
-   {
-  id: Date.now(),
-  namn: nyProdukt,
-  kategori: nyKategori,
-underkategori: nyUnderkategori,
-  plats: nyPlats,
-  status: "grön",
-  datum: nyttDatum,
-},
-    ]);
+const {
+  data: { user },
+} = await supabase.auth.getUser();
+    const { error } = await supabase
+  .from("produkter")
+  .insert([
+    {
+      namn: nyProdukt,
+      kategori: nyKategori,
+      underkategori: nyUnderkategori,
+      plats: nyPlats,
+      datum: nyttDatum,
+      user_id: user.id,
+    },
+  ]);
+
+if (error) {
+  alert(error.message);
+  return;
+}
+
+await hämtaProdukter();
 
     setNyProdukt("");
     setNyttDatum("");
@@ -432,6 +567,91 @@ filtrerade.forEach((produkt) => {
 
   platser[plats].push(produkt);
 });
+if (!inloggad) {
+  return (
+    <div
+      style={{
+        maxWidth: "400px",
+        margin: "50px auto",
+        padding: "20px",
+      }}
+    >
+      <h1>🏠 Skafferi</h1>
+
+      <input
+        type="email"
+        placeholder="E-post"
+        value={email}
+        onChange={(e) =>
+          setEmail(
+            e.target.value
+          )
+        }
+        style={{
+          width: "100%",
+          padding: "12px",
+          marginBottom: "10px",
+        }}
+      />
+
+      <input
+        type="password"
+        placeholder="Lösenord"
+        value={password}
+        onChange={(e) =>
+          setPassword(
+            e.target.value
+          )
+        }
+        style={{
+          width: "100%",
+          padding: "12px",
+          marginBottom: "10px",
+        }}
+      />
+
+      <button
+        onClick={async () => {
+  const user =
+    await loggaIn(
+      email,
+      password
+    );
+
+  if (user) {
+    setInloggad(true);
+
+    await hämtaProdukter();
+    await hämtaKategorier();
+    await hämtaUnderkategorier();
+  }
+}}
+        style={{
+          width: "100%",
+          padding: "12px",
+        }}
+      >
+        Logga in
+      </button>
+      <button
+  onClick={() =>
+    skapaKonto(
+      email,
+      password
+    )
+  }
+  style={{
+    width: "100%",
+    padding: "12px",
+    marginTop: "10px",
+  }}
+>
+  Skapa konto
+</button>
+    </div>
+  );
+}
+
   return (
     <div
       style={{
@@ -442,6 +662,7 @@ filtrerade.forEach((produkt) => {
       }}
     >
       <h1>🏠 Skafferi</h1>
+      
 <div
   style={{
     background: "#f5f5f5",
@@ -518,15 +739,7 @@ filtrerade.forEach((produkt) => {
     {filtrerade.length} träffar
   </div>
 )}
-<input
-  type="file"
-  accept=".xlsx,.xls"
-  onChange={importeraExcel}
-/>
-<div>
-  Importerade rader:
-  {excelData.length}
-</div>
+
       <input
         type="text"
         placeholder="Ny produkt..."
@@ -557,10 +770,6 @@ filtrerade.forEach((produkt) => {
   if (match) {
     setNyKategori(
       match.kategori || ""
-    );
-
-    setNyUnderkategori(
-      match.underkategori || ""
     );
 
     setNyPlats(
@@ -627,6 +836,92 @@ filtrerade.forEach((produkt) => {
       ))}
   </div>
 )}
+
+<div
+  style={{
+    display: "flex",
+    gap: "10px",
+    marginBottom: "10px",
+  }}
+>
+  <input
+    type="text"
+    placeholder="Ny kategori..."
+    value={nyKategoriNamn}
+    onChange={(e) =>
+      setNyKategoriNamn(
+        e.target.value
+      )
+    }
+    style={{
+      flex: 1,
+      padding: "12px",
+    }}
+  />
+
+  <button
+    onClick={skapaKategori}
+    style={{
+      padding: "12px 16px",
+    }}
+  >
+    ➕
+  </button>
+</div>
+      {nyProdukt.length > 1 && (
+  <div
+    style={{
+      border: "1px solid #ccc",
+      marginBottom: "10px",
+      maxHeight: "150px",
+      overflowY: "auto",
+    }}
+  >
+    {produkter
+      .filter((produkt) =>
+        produkt.namn
+          ?.toLowerCase()
+          .includes(
+            nyProdukt.toLowerCase()
+          )
+      )
+      .slice(0, 5)
+      .map((produkt) => (
+        <div
+          key={produkt.id}
+          style={{
+            padding: "8px",
+            cursor: "pointer",
+            borderBottom:
+              "1px solid #eee",
+          }}
+          onClick={() => {
+            setNyProdukt(
+              produkt.namn
+            );
+
+            setNyKategori(
+              produkt.kategori ||
+                ""
+            );
+
+            setNyUnderkategori(
+              produkt.underkategori ||
+                ""
+            );
+
+            setNyPlats(
+              produkt.plats ||
+                ""
+            );
+          }}
+        >
+          {produkt.namn}
+        </div>
+      ))}
+  </div>
+)}
+
 <select
   value={nyKategori}
   onChange={(e) =>
@@ -651,6 +946,38 @@ filtrerade.forEach((produkt) => {
     </option>
   ))}
 </select>
+<div
+  style={{
+    display: "flex",
+    gap: "10px",
+    marginBottom: "10px",
+  }}
+>
+  <input
+    type="text"
+    placeholder="Ny underkategori..."
+    value={
+      nyUnderkategoriNamn
+    }
+    onChange={(e) =>
+      setNyUnderkategoriNamn(
+        e.target.value
+      )
+    }
+    style={{
+      flex: 1,
+      padding: "12px",
+    }}
+  />
+
+  <button
+    onClick={
+      skapaUnderkategori
+    }
+  >
+    ➕
+  </button>
+</div>
 
   <select
   value={nyUnderkategori}
@@ -669,15 +996,21 @@ filtrerade.forEach((produkt) => {
     Välj underkategori
   </option>
 
-  {(underkategorier[
-    nyKategori
-  ] || []).map(
+  {underkategorier
+  .filter(
+    (underkategori) =>
+      underkategori.kategori ===
+      nyKategori
+  )
+  .map(
     (underkategori) => (
       <option
-        key={underkategori}
-        value={underkategori}
+        key={underkategori.id}
+        value={
+          underkategori.namn
+        }
       >
-        {underkategori}
+        {underkategori.namn}
       </option>
     )
   )}
@@ -952,8 +1285,31 @@ Hallskåp
     </details>
   )
 )}
+<div
+  style={{
+    marginTop: "60px",
+    paddingTop: "20px",
+    borderTop: "1px solid #ddd",
+  }}
+>
+  <h3>
+    📥 Import från Excel
+  </h3>
+
+  <input
+    type="file"
+    accept=".xlsx,.xls"
+    onChange={importeraExcel}
+  />
+
+  <div>
+    Importerade rader:
+    {excelData.length}
+  </div>
+</div>
     </div>
   );
+  
 }
 
 export default App;
