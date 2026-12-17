@@ -109,3 +109,89 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+/* Skafferiets kategori- och underkategorirader */
+
+#root details > summary {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  list-style: none !important;
+  cursor: pointer;
+  font-size: 18px;
+  min-height: 44px;
+  padding: 8px 0;
+}
+
+/* Dölj webbläsarens egna små pilar */
+
+#root details > summary::marker {
+  content: "";
+}
+
+#root details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Egen pil med fast bredd */
+
+#root details > summary::before {
+  content: "▶";
+  display: inline-block;
+  flex: 0 0 24px;
+  width: 24px;
+  text-align: center;
+  font-size: 17px;
+}
+
+/* Pil när gruppen är öppnad */
+
+#root details[open] > summary::before {
+  content: "▼";
+}
+/* Tydligare produktkort */
+
+#root details details > div {
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+#root details details > div > strong {
+  display: block;
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+#root details details > div > button {
+  min-height: 44px;
+  padding: 10px 14px;
+  margin: 10px 8px 0 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+/* Anpassning för mobilskärmar */
+
+@media (max-width: 600px) {
+  #root details details {
+    padding-left: 14px !important;
+  }
+
+  #root details details > div {
+    margin-left: 0 !important;
+    margin-bottom: 12px !important;
+  }
+
+  #root details details > div > strong {
+    font-size: 18px;
+  }
+
+  #root details details > div > button {
+    display: block;
+    width: 100%;
+    margin: 8px 0 0;
+    min-height: 46px;
+    font-size: 16px;
+  }
+}

@@ -577,7 +577,16 @@ if (!inloggad) {
       }}
     >
       <h1>🏠 Skafferi</h1>
+<style>{`
+  summary {
+    display: block;
+    list-style: none;
+  }
 
+  summary::-webkit-details-marker {
+    display: none;
+  }
+`}</style>
       <input
         type="email"
         placeholder="E-post"
@@ -1121,18 +1130,20 @@ Hallskåp
 
 {Object.entries(grupper).map(
   ([kategori, underkategorier]) => (
-    <details key={kategori}>
-      <summary>
-  <span
-    style={{
-      display: "inline-block",
-      width: "25px",
-    }}
-  >
-    📂
-  </span>
-
-  {kategori}
+    <details
+  key={kategori}
+  style={{
+    marginBottom: "8px",
+  }}
+>
+      <summary
+  style={{
+    listStyle: "none",
+    fontSize: "20px",
+    padding: "5px 0",
+  }}
+>
+  📂 {kategori}
 </summary>
 
       {Object.entries(
@@ -1151,21 +1162,28 @@ Hallskåp
     paddingLeft: "40px",
   }}
 >
-            <summary>
-  <span
-    style={{
-      display: "inline-block",
-      width: "25px",
-    }}
-  >
-    🏷
-  </span>
-
-  {underkategori}
+            <summary
+  style={{
+    fontSize: "16px",
+    padding: "4px 0",
+    cursor: "pointer",
+  }}
+>
+  🏷 {underkategori}
 </summary>
 
-            {produkter.map(
-              (produkt) => (
+            {produkter
+  .sort((a, b) => {
+    if (!a.datum) return 1;
+    if (!b.datum) return -1;
+
+    return (
+      new Date(a.datum) -
+      new Date(b.datum)
+    );
+  })
+  .map(
+    (produkt) => (
                 <div
                   key={
                     produkt.id
